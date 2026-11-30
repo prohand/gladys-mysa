@@ -22,10 +22,18 @@ Include, when you can:
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 
+## Credentials
+
+The integration stores the e-mail and password of the Mysa account in the
+Gladys configuration (the password field is a secret field). It signs in with
+the AWS Cognito SRP protocol, so the password itself is never sent over the
+network, and it never logs the password or the Mysa tokens.
+
 ## Scope
 
 In scope: the code of this repository and the Docker image it publishes.
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the third-party services and APIs this integration talks to (the Mysa cloud:
+report to Mysa Smart Thermostats).

@@ -1,20 +1,63 @@
 # Mysa
 
-Intégration Mysa pour Gladys Assistant.
+Pilotez depuis Gladys vos thermostats intelligents **Mysa** pour plinthes électriques et planchers chauffants, très répandus au Québec et au Canada. L’intégration passe par le cloud Mysa, avec le même compte que l’application mobile.
+
+## Appareils pris en charge
+
+- Mysa pour plinthes électriques : V1, V2, Lite et V3 ;
+- Mysa pour plancher chauffant.
+
+Les thermostats Mysa pour thermopompes murales (mini-split) et pour systèmes centraux ne sont pas encore gérés : ils sont ignorés.
 
 ## Installation
 
-1. Dans Gladys, ouvrez **Intégrations**, puis le store des intégrations externes.
-2. Cherchez **Mysa** et cliquez sur **Installer**.
-3. Attendez que le conteneur démarre : l'intégration apparaît dans la liste.
+1. Installez et configurez d’abord vos thermostats dans l’application mobile Mysa.
+2. Dans Gladys, ouvrez **Intégrations**, puis le store des intégrations externes.
+3. Cherchez **Mysa** et cliquez sur **Installer**.
 
 ## Configuration
 
-Ouvrez l'onglet **Configuration** de l'intégration et remplissez les champs demandés. Chaque champ est expliqué directement à l'écran. Enregistrez : l'intégration se connecte et affiche son état.
+Dans l’onglet **Configuration** de l’intégration :
 
-## Utilisation
+- **E-mail** et **Mot de passe** : ceux de votre compte Mysa (l’application mobile). Le mot de passe n’est jamais envoyé tel quel : la connexion utilise le protocole SRP d’AWS Cognito, comme l’application ;
+- **Intervalle de rafraîchissement** : fréquence de lecture des thermostats, en secondes (120 par défaut, une minute minimum).
 
-Les appareils trouvés par l'intégration apparaissent dans Gladys. Vous pouvez les ajouter à vos tableaux de bord et les utiliser dans vos scènes.
+Enregistrez, puis cliquez sur **Tester la connexion** : le nombre de thermostats trouvés s’affiche. Ajoutez-les ensuite depuis l’onglet **Découverte**.
+
+## Ce que vous obtenez
+
+Pour chaque thermostat :
+
+- la **température** de la pièce et l’**humidité** ;
+- la **consigne**, réglable depuis Gladys (de 5 à 30 °C, par pas de 0,5 °C) ;
+- le **mode** : chauffage ou arrêt ;
+- l’**état de chauffe** (en chauffe ou au repos) ;
+- la **puissance de chauffe** moyenne en watts (sauf Mysa Lite, qui ne mesure pas le courant) ;
+- la **température du plancher** pour le modèle plancher chauffant.
+
+Les valeurs sont lues dans le cloud Mysa : un changement fait sur le thermostat ou dans l’application apparaît dans Gladys au rafraîchissement suivant.
+
+## Scènes et tableaux de bord
+
+**Déclencheurs de scène**
+
+- **Thermostat en ligne / hors ligne** : un thermostat a perdu sa connexion au cloud, ou l’a retrouvée. Filtrez par thermostat et par état ; variables : nom du thermostat et état.
+- **Consigne changée hors de Gladys** : la consigne a été changée sur le thermostat, dans l’application Mysa ou par sa programmation. Variables : nom du thermostat, nouvelle et ancienne consigne. Les changements faits par Gladys ne le déclenchent pas.
+
+**Actions de scène**
+
+- **Actualiser les thermostats Mysa** : lit tout de suite les thermostats ; renvoie leur nombre, combien sont en ligne et combien chauffent.
+- **Régler la consigne Mysa** : règle la température de certains thermostats, ou de tous si vous n’en choisissez aucun.
+- **Allumer ou couper le chauffage Mysa** : passe certains ou tous les thermostats en chauffage ou à l’arrêt.
+
+**Widget « Thermostats Mysa »**
+
+Il affiche la température moyenne, le nombre de thermostats en chauffe, la puissance totale et une ligne par thermostat (température → consigne, en orange quand il chauffe, en rouge hors ligne). Deux boutons : **Actualiser** et **Tout régler**, qui règle tous les thermostats à la température saisie.
+
+## Limites
+
+- Il faut une connexion Internet : Mysa n’offre pas d’accès local à ses thermostats.
+- Le cloud Mysa n’a pas d’API publique : l’intégration utilise celle de l’application mobile, que Mysa peut modifier sans préavis.
 
 ## Aide
 

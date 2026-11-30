@@ -31,16 +31,19 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          SDK instance, shutdown and connect()
+src/handlers.js                   SDK handlers, registered before connect() (testable on the fake)
+src/controller.js                 runtime: refresh loop, commands, scene trigger events
+src/mysa/srp.js, auth.js          Mysa account sign-in (AWS Cognito SRP, tokens)
+src/mysa/client.js                Mysa cloud REST API (thermostats, setpoint, mode)
+src/devices/index.js              Gladys payload helpers + command routing
+src/devices/thermostat.js         the thermostat device (features, states)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
 docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+test/                             node --test, against the SDK's fake Gladys and a fake Mysa cloud (test/helpers)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
