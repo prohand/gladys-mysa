@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 
 - First version of the Mysa integration, created from the Gladys JavaScript template.
@@ -31,4 +33,5 @@ the notes of the version's GitHub Release.
 
 - Template example code: demo devices, Open-Meteo weather station, their tests and documentation.
 
-[Unreleased]: https://github.com/prohand/gladys-mysa/commits/main
+[Unreleased]: https://github.com/prohand/gladys-mysa/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-mysa/releases/tag/v1.1.0
