@@ -1,12 +1,12 @@
 # Mysa
 
-Thermostats pour plinthes électriques, très répandus au Canada (Québec)
+Mysa smart thermostats for electric baseboards and in-floor heating in [Gladys Assistant](https://gladysassistant.com), through the Mysa cloud: temperature, humidity, setpoint, heating mode, heating state and power, scene triggers and actions, and a dashboard widget.
 
-_Intégration Mysa pour Gladys Assistant._
+_Thermostats Mysa pour plinthes électriques et planchers chauffants dans Gladys, via le cloud Mysa._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 
-> Status: in development. Follow the progress in the [issues](https://github.com/prohand/gladys-mysa/issues).
+> Not affiliated with Mysa Smart Thermostats Inc. The Mysa cloud has no public API: this integration uses the one of the Mysa mobile app.
 
 ## Install
 

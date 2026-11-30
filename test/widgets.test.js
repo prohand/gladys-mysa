@@ -2,76 +2,109 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { MysaController } from '../src/controller.js';
+import { registerHandlers } from '../src/handlers.js';
+import { OVERVIEW_ACTIONS, OVERVIEW_WIDGET, buildOverview } from '../src/widgets.js';
+import { toThermostat } from '../src/mysa/client.js';
+import { createFakeMysa, legacyState } from './helpers/fake-mysa.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function setup(t) {
+  const mysa = createFakeMysa();
+  const gladys = createFakeGladys({
+    config: { email: 'me@example.com', password: 'right-password' },
+  });
+  const controller = new MysaController(gladys, { fetch: mysa.fetch, confirmDelayMs: 60_000 });
+  registerHandlers(gladys, controller);
+  await gladys.connect();
+  t.after(() => controller.stop());
+  return { gladys, mysa };
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+const statusOf = (content) => content.components.find((c) => c.type === 'status');
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+test('the overview is rendered exactly as sent, in metric and in US units', async (t) => {
+  const { gladys } = await setup(t);
+  for (const units of ['metric', 'us']) {
+    const ack = await gladys.fake.widgetGet(OVERVIEW_WIDGET, { units });
+    assert.equal(ack.success, true);
+    // [] = nothing the core would drop, truncate or trim to the content budget.
+    assert.deepEqual(validateWidgetContent(ack.data.content), []);
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the overview shows one row per thermostat, colored by its state', async (t) => {
+  const { gladys } = await setup(t);
+  const ack = await gladys.fake.widgetGet(OVERVIEW_WIDGET);
+  const content = ack.data.content;
+  const rows = statusOf(content).items;
+  assert.deepEqual(
+    rows.map((row) => row.label),
+    ['Living room', 'Bathroom', 'Bedroom'],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+  assert.equal(rows[0].value, '20.5° → 21°');
+  assert.equal(rows[0].color, 'warning', 'heating');
+  assert.equal(rows[1].color, 'success', 'idle');
+  assert.equal(rows[2].color, 'neutral', 'off');
+  const heating = content.components.find((c) => c.type === 'value' && c.icon === 'zap');
+  assert.equal(heating.value, '1/3');
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
-});
-
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
+test('an offline thermostat and Fahrenheit are shown as such', () => {
+  const offline = toThermostat('a', { Name: 'Garage' }, legacyState({ connected: false }));
+  const online = toThermostat(
+    'b',
+    { Name: 'Hall' },
+    legacyState({ temperature: 20, setpoint: 21 }),
   );
+  const content = buildOverview([offline, online], { units: 'us' });
+  const [garage, hall] = statusOf(content).items;
+  assert.equal(garage.color, 'danger');
+  assert.equal(garage.value.en, 'Offline');
+  assert.equal(hall.value, '68° → 69.8°');
+  assert.deepEqual(validateWidgetContent(content), []);
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('an account without thermostats shows a short explanation', () => {
+  const content = buildOverview([]);
+  assert.equal(content.components[0].type, 'text');
+  assert.deepEqual(validateWidgetContent(content), []);
+});
+
+test('the refresh button reads the cloud again', async (t) => {
+  const { gladys, mysa } = await setup(t);
+  const reads = mysa.calls.length;
+  const ack = await gladys.fake.widgetAction(OVERVIEW_WIDGET, OVERVIEW_ACTIONS.REFRESH, {});
+  assert.equal(ack.success, true);
+  assert.ok(mysa.calls.length > reads);
+});
+
+test('the "set all" button sets every thermostat, converting °F', async (t) => {
+  const { gladys, mysa } = await setup(t);
+  const ack = await gladys.fake.widgetAction(
+    OVERVIEW_WIDGET,
+    OVERVIEW_ACTIONS.SET_ALL,
+    { unit: 'fahrenheit' },
+    { settings: {}, values: { temperature: 68 } },
+  );
+  assert.equal(ack.success, true);
+  assert.deepEqual(
+    mysa.updates.map((u) => u.targetHeat.setpoint),
+    [20, 20, 20],
+  );
+  const toast = ack.data.message;
+  assert.ok(toast.en.length <= 200);
+});
+
+test('the "set all" button refuses a tap without the form values', async (t) => {
+  const { gladys, mysa } = await setup(t);
+  const ack = await gladys.fake.widgetAction(OVERVIEW_WIDGET, OVERVIEW_ACTIONS.SET_ALL, {});
+  assert.equal(ack.success, false);
+  assert.deepEqual(mysa.updates, []);
+});
+
+test('an unknown widget action fails, so the user sees the error', async (t) => {
+  const { gladys } = await setup(t);
+  const ack = await gladys.fake.widgetAction(OVERVIEW_WIDGET, 'unknown', {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error, /Unknown widget action/);
 });

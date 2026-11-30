@@ -3,177 +3,455 @@
   "type": "device",
   "name": "Mysa",
   "description": {
-    "en": "Thermostats pour plinthes électriques, très répandus au Canada (Québec)",
-    "fr": "Intégration Mysa pour Gladys Assistant.",
-    "de": "Mysa-Integration für Gladys Assistant.",
-    "es": "Integración de Mysa para Gladys Assistant."
+    "en": "Mysa smart thermostats for electric baseboards and in-floor heating, via the Mysa cloud.",
+    "fr": "Thermostats intelligents Mysa pour plinthes électriques et planchers chauffants (cloud).",
+    "de": "Mysa-Thermostate für elektrische Sockelleisten- und Fußbodenheizungen über die Mysa-Cloud.",
+    "es": "Termostatos inteligentes Mysa para zócalos eléctricos y suelo radiante, vía la nube Mysa."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-mysa:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-mysa/main/cover.png",
   "categories": ["climate"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": ["CA", "US"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Mysa account",
+        "fr": "Votre compte Mysa",
+        "de": "Ihr Mysa-Konto",
+        "es": "Su cuenta Mysa"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Sign in with the e-mail and password of the Mysa mobile app. Your thermostats must already be set up in the app. Only the electric heating thermostats (baseboard, in-floor) are handled.",
+        "fr": "Connectez-vous avec l’e-mail et le mot de passe de l’application mobile Mysa. Vos thermostats doivent déjà être installés dans l’application. Seuls les thermostats de chauffage électrique (plinthes, plancher) sont gérés.",
+        "de": "Melden Sie sich mit der E-Mail-Adresse und dem Passwort der Mysa-App an. Ihre Thermostate müssen bereits in der App eingerichtet sein. Nur Thermostate für elektrische Heizungen (Sockelleiste, Fußboden) werden unterstützt.",
+        "es": "Inicie sesión con el correo electrónico y la contraseña de la aplicación móvil Mysa. Sus termostatos ya deben estar configurados en la aplicación. Solo se admiten los termostatos de calefacción eléctrica (zócalo, suelo radiante)."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.getmysa.com",
+          "label": {
+            "en": "Mysa website",
+            "fr": "Site de Mysa",
+            "de": "Mysa-Website",
+            "es": "Sitio web de Mysa"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "E-mail of your Mysa account.",
+        "fr": "E-mail de votre compte Mysa.",
+        "de": "E-Mail-Adresse Ihres Mysa-Kontos.",
+        "es": "Correo electrónico de su cuenta Mysa."
+      },
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.com",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.com"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "description": {
+        "en": "Password of your Mysa account.",
+        "fr": "Mot de passe de votre compte Mysa.",
+        "de": "Passwort Ihres Mysa-Kontos.",
+        "es": "Contraseña de su cuenta Mysa."
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the thermostats are read from the Mysa cloud, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture des thermostats dans le cloud Mysa, en secondes (une minute minimum).",
+        "de": "Wie oft die Thermostate aus der Mysa-Cloud gelesen werden, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de los termostatos en la nube Mysa, en segundos (un minuto como mínimo)."
       },
       "required": false,
-      "default": 300,
+      "default": 120,
       "min": 60,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "connection_changed",
+      "label": {
+        "en": "Thermostat online / offline",
+        "fr": "Thermostat en ligne / hors ligne",
+        "de": "Thermostat online / offline",
+        "es": "Termostato conectado / desconectado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A Mysa thermostat lost its connection to the cloud, or got it back.",
+        "fr": "Un thermostat Mysa a perdu sa connexion au cloud, ou l’a retrouvée.",
+        "de": "Ein Mysa-Thermostat hat die Verbindung zur Cloud verloren oder wiederhergestellt.",
+        "es": "Un termostato Mysa perdió su conexión con la nube, o la recuperó."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Desconectado"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Online",
+                "fr": "En ligne",
+                "de": "Online",
+                "es": "Conectado"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "device_name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Thermostat name",
+            "fr": "Nom du thermostat",
+            "de": "Name des Thermostats",
+            "es": "Nombre del termostato"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status (online/offline)",
+            "fr": "État (online/offline)",
+            "de": "Status (online/offline)",
+            "es": "Estado (online/offline)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "setpoint_changed",
+      "label": {
+        "en": "Setpoint changed outside Gladys",
+        "fr": "Consigne changée hors de Gladys",
+        "de": "Sollwert außerhalb von Gladys geändert",
+        "es": "Consigna cambiada fuera de Gladys"
+      },
+      "description": {
+        "en": "The setpoint was changed on the thermostat, in the Mysa app or by its schedule.",
+        "fr": "La consigne a été changée sur le thermostat, dans l’app Mysa ou par sa programmation.",
+        "de": "Der Sollwert wurde am Thermostat, in der Mysa-App oder durch den Zeitplan geändert.",
+        "es": "La consigna se cambió en el termostato, en la app Mysa o por su programación."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Thermostat name",
+            "fr": "Nom du thermostat",
+            "de": "Name des Thermostats",
+            "es": "Nombre del termostato"
+          }
+        },
+        {
+          "key": "setpoint",
+          "type": "number",
+          "label": {
+            "en": "New setpoint (°C)",
+            "fr": "Nouvelle consigne (°C)",
+            "de": "Neuer Sollwert (°C)",
+            "es": "Nueva consigna (°C)"
+          }
+        },
+        {
+          "key": "previous_setpoint",
+          "type": "number",
+          "label": {
+            "en": "Previous setpoint (°C)",
+            "fr": "Consigne précédente (°C)",
+            "de": "Vorheriger Sollwert (°C)",
+            "es": "Consigna anterior (°C)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_thermostats",
+      "label": {
+        "en": "Refresh the Mysa thermostats",
+        "fr": "Actualiser les thermostats Mysa",
+        "de": "Mysa-Thermostate aktualisieren",
+        "es": "Actualizar los termostatos Mysa"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read every thermostat from the Mysa cloud now.",
+        "fr": "Lit tout de suite chaque thermostat dans le cloud Mysa.",
+        "de": "Liest jetzt jedes Thermostat aus der Mysa-Cloud.",
+        "es": "Lee ahora cada termostato en la nube Mysa."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "thermostats",
+          "type": "number",
+          "label": {
+            "en": "Thermostats",
+            "fr": "Thermostats",
+            "de": "Thermostate",
+            "es": "Termostatos"
+          }
+        },
+        {
+          "key": "online",
+          "type": "number",
+          "label": {
+            "en": "Thermostats online",
+            "fr": "Thermostats en ligne",
+            "de": "Thermostate online",
+            "es": "Termostatos conectados"
+          }
+        },
+        {
+          "key": "heating",
+          "type": "number",
+          "label": {
+            "en": "Thermostats heating",
+            "fr": "Thermostats en chauffe",
+            "de": "Heizende Thermostate",
+            "es": "Termostatos calentando"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_temperature",
+      "label": {
+        "en": "Set the Mysa setpoint",
+        "fr": "Régler la consigne Mysa",
+        "de": "Mysa-Sollwert einstellen",
+        "es": "Ajustar la consigna Mysa"
+      },
+      "description": {
+        "en": "Set the temperature of some or all Mysa thermostats.",
+        "fr": "Règle la température de certains ou de tous les thermostats Mysa.",
+        "de": "Stellt die Temperatur einiger oder aller Mysa-Thermostate ein.",
+        "es": "Ajusta la temperatura de algunos o de todos los termostatos Mysa."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
+          "key": "devices",
+          "type": "multi_select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Thermostats (all if empty)",
+            "fr": "Thermostats (tous si vide)",
+            "de": "Thermostate (alle, wenn leer)",
+            "es": "Termostatos (todos si vacío)"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature (°C)",
+            "fr": "Température (°C)",
+            "de": "Temperatur (°C)",
+            "es": "Temperatura (°C)"
+          },
+          "required": true,
+          "min": 5,
+          "max": 30
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "updated",
+          "type": "number",
+          "label": {
+            "en": "Thermostats updated",
+            "fr": "Thermostats modifiés",
+            "de": "Geänderte Thermostate",
+            "es": "Termostatos modificados"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_heating",
+      "label": {
+        "en": "Turn Mysa heating on or off",
+        "fr": "Allumer ou couper le chauffage Mysa",
+        "de": "Mysa-Heizung ein- oder ausschalten",
+        "es": "Encender o apagar la calefacción Mysa"
+      },
+      "description": {
+        "en": "Switch some or all Mysa thermostats to heating or off.",
+        "fr": "Passe certains ou tous les thermostats Mysa en chauffage ou à l’arrêt.",
+        "de": "Schaltet einige oder alle Mysa-Thermostate auf Heizen oder Aus.",
+        "es": "Pone algunos o todos los termostatos Mysa en calefacción o apagados."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "devices",
+          "type": "multi_select",
+          "source": "devices",
+          "label": {
+            "en": "Thermostats (all if empty)",
+            "fr": "Thermostats (tous si vide)",
+            "de": "Thermostate (alle, wenn leer)",
+            "es": "Termostatos (todos si vacío)"
+          }
+        },
+        {
+          "key": "mode",
+          "type": "select",
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          },
+          "required": true,
+          "default": "heat",
+          "options": [
+            {
+              "value": "heat",
+              "label": {
+                "en": "Heating",
+                "fr": "Chauffage",
+                "de": "Heizen",
+                "es": "Calefacción"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Arrêt",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "updated",
+          "type": "number",
+          "label": {
+            "en": "Thermostats updated",
+            "fr": "Thermostats modifiés",
+            "de": "Geänderte Thermostate",
+            "es": "Termostatos modificados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "thermostats",
+      "label": {
+        "en": "Mysa thermostats",
+        "fr": "Thermostats Mysa",
+        "de": "Mysa-Thermostate",
+        "es": "Termostatos Mysa"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Temperature, setpoint and heating of every Mysa thermostat, with shortcuts.",
+        "fr": "Température, consigne et chauffe de chaque thermostat Mysa, avec raccourcis.",
+        "de": "Temperatur, Sollwert und Heizen jedes Mysa-Thermostats, mit Schnellzugriffen.",
+        "es": "Temperatura, consigna y calefacción de cada termostato Mysa, con accesos directos."
+      },
+      "icon": "thermometer",
+      "action_timeout_seconds": 30
     }
   ]
 }
