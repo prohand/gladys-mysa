@@ -1,6 +1,6 @@
 {
   "name": "gladys-mysa",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
   "type": "module",
